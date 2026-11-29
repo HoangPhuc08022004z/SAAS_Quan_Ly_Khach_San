@@ -89,6 +89,8 @@ export function RoomConfig({
   const targetCount = Number(roomType.number_of_rooms ?? 0);
   const currentCount = draft.length;
   const isMatch = currentCount === targetCount;
+  // BR-C02: không được tạo quá chỉ tiêu number_of_rooms của loại phòng
+  const remainingSlots = Math.max(0, targetCount - currentCount);
 
   const [isPersisting, setIsPersisting] = useState(false);
   // PUT /api/properties/{propertyId}/rooms/configuration rồi tải lại danh sách
@@ -162,6 +164,12 @@ export function RoomConfig({
       toast.error("Vui lòng nhập số phòng.");
       return;
     }
+    if (currentCount >= targetCount) {
+      toast.error(
+        `Loại ${roomType.name} chỉ được tối đa ${targetCount} phòng (đã có ${currentCount}). Hãy xóa bớt phòng hoặc tăng chỉ tiêu ở màn Loại phòng.`
+      );
+      return;
+    }
     if (draft.some((r) => r.roomNumber === number) || otherRooms.some((r) => r.roomNumber === number)) {
       toast.error(`Số phòng ${number} đã tồn tại trong khách sạn.`);
       return;
@@ -206,6 +214,12 @@ export function RoomConfig({
     }
     if (created.length === 0) {
       toast.error("Tất cả số phòng trong dải này đã tồn tại.");
+      return;
+    }
+    if (currentCount + created.length > targetCount) {
+      toast.error(
+        `Dải số phòng này tạo thêm ${created.length} phòng, vượt chỉ tiêu ${targetCount} của loại ${roomType.name} (hiện có ${currentCount}, chỉ còn thêm được ${remainingSlots}). Hãy thu hẹp dải số phòng hoặc tăng chỉ tiêu ở màn Loại phòng.`
+      );
       return;
     }
     setDraft((prev) => [...prev, ...created]);
@@ -326,14 +340,18 @@ export function RoomConfig({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsAddOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-xs dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
+            disabled={remainingSlots === 0}
+            title={remainingSlots === 0 ? "Đã đủ số phòng theo chỉ tiêu" : undefined}
+            className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-xs dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Thêm 1 phòng</span>
           </button>
           <button
             onClick={() => setIsBulkOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs"
+            disabled={remainingSlots === 0}
+            title={remainingSlots === 0 ? "Đã đủ số phòng theo chỉ tiêu" : undefined}
+            className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs"
           >
             <Layers className="w-3.5 h-3.5" />
             <span>Tạo hàng loạt</span>
@@ -489,7 +507,7 @@ export function RoomConfig({
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-[11px] text-slate-500">
-                Sẽ tạo tổng cộng <strong>{Math.max(0, endRoom - startRoom + 1)}</strong> phòng mới trên tầng {bulkFloor}.
+                Sẽ tạo tổng cộng <strong>{Math.max(0, endRoom - startRoom + 1)}</strong> phòng mới trên tầng {bulkFloor}. Còn thêm được tối đa <strong>{remainingSlots}</strong> phòng theo chỉ tiêu.
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
