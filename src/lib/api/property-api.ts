@@ -4,6 +4,7 @@
  * Dùng chung HTTP client (JWT, proxy, xử lý lỗi) của saasApi.
  */
 import { saasApi } from "./saas-api";
+import { paymentGatewayApi } from "./pms-ops-api";
 
 // ============================================================================
 // TYPES
@@ -421,7 +422,7 @@ export interface SetupStatus {
 
 /** Suy ra các bước đã hoàn tất của Property từ các API cấu hình. Bước nào lỗi coi như chưa hoàn tất. */
 export async function computeSetupStatus(propertyId: number | string): Promise<SetupStatus> {
-  const [policies, roomTypes, config, rates, services, fnb, users] = await Promise.allSettled([
+  const [policies, roomTypes, config, rates, services, fnb, users, gateway] = await Promise.allSettled([
     policyApi.get(propertyId),
     roomTypeApi.list(propertyId),
     roomApi.configuration(propertyId),
@@ -429,6 +430,7 @@ export async function computeSetupStatus(propertyId: number | string): Promise<S
     serviceApi.list(propertyId),
     fnbApi.list(propertyId),
     userApi.list(propertyId),
+    paymentGatewayApi.get(propertyId), // 404 = chưa cấu hình → coi như chưa hoàn tất
   ]);
   const ok = <T>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : null);
 
@@ -442,5 +444,7 @@ export async function computeSetupStatus(propertyId: number | string): Promise<S
   if ((ok(services)?.length ?? 0) > 0) completed.push("services");
   if ((ok(fnb)?.length ?? 0) > 0) completed.push("fnb");
   if ((ok(users)?.length ?? 0) > 0) completed.push("staff");
+  const gw = ok(gateway);
+  if (gw && gw.secretKeyConfigured && gw.webhookSecretConfigured && gw.status !== "INACTIVE") completed.push("gateway");
   return { completed, total: 10 };
 }
