@@ -39,3 +39,35 @@ export function clearReservationPayment() {
     // bỏ qua
   }
 }
+
+export type PaymentResult = "success" | "cancel";
+
+export interface PaymentReturnTarget {
+  kind: "guest" | "owner";
+  href: string;
+  label: string;
+}
+
+/**
+ * Nơi đưa người dùng về sau khi Stripe quay lại:
+ * - Khách đặt phòng (có dấu vết đặt cọc): trang tra cứu đặt phòng, kèm mã + liên hệ để tự tra cứu.
+ * - Owner trả thuê bao: trang chủ của Owner (hủy thì về trang thuê bao để thanh toán lại).
+ */
+export function resolvePaymentReturn(result: PaymentResult): PaymentReturnTarget {
+  const pending = readReservationPayment();
+  if (pending) {
+    const contact = pending.email
+      ? `email=${encodeURIComponent(pending.email)}`
+      : `phone=${encodeURIComponent(pending.phone ?? "")}`;
+    return {
+      kind: "guest",
+      href: `/p/reservation?code=${encodeURIComponent(pending.code)}&${contact}&payment=${result}`,
+      label: "Về trang tra cứu đặt phòng",
+    };
+  }
+  return {
+    kind: "owner",
+    href: result === "cancel" ? "/owner/subscription" : "/owner",
+    label: result === "cancel" ? "Về trang thuê bao" : "Về trang chủ",
+  };
+}
