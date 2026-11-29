@@ -20,12 +20,7 @@ export function canCheckOut(
     };
   }
 
-  if (balance < 0) {
-    return {
-      canCheckOut: false,
-      reason: `Khách trả thừa ${Math.abs(balance).toLocaleString("vi-VN")} ₫. Cần tạo yêu cầu hoàn tiền phần dư trước khi trả phòng.`,
-    };
-  }
+  // Backend: balanceDue = max(0, …) → khách trả thừa vẫn được check-out (phần dư xử lý bằng hoàn tiền)
 
   return { canCheckOut: true };
 }

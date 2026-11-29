@@ -33,7 +33,7 @@ export function HkRoomCard({ room, onStatusChange, onRefresh }: HkRoomCardProps)
       className={`p-4 rounded-xl border bg-card shadow-sm transition-all hover:shadow-md flex flex-col justify-between ${
         hasOpenIssue
           ? "border-amber-500/50 bg-amber-500/[0.02]"
-          : room.status === "VACANT_DIRTY"
+          : room.status === "DIRTY"
           ? "border-rose-500/30"
           : room.status === "CLEANING"
           ? "border-amber-500/30"

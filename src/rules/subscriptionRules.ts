@@ -6,7 +6,10 @@ export interface SubscriptionRuleInput {
 }
 
 export function canActivateSubscription(status: string, paymentStatus: string): boolean {
-  return (status === "PENDING" || status === "EXPIRED") && paymentStatus === "SUCCESS";
+  // Backend: PENDING_PAYMENT + payment SUCCEEDED. "PENDING"/"SUCCESS" là giá trị cũ của dữ liệu mẫu.
+  const statusOk = status === "PENDING_PAYMENT" || status === "PENDING" || status === "EXPIRED";
+  const paid = paymentStatus === "SUCCEEDED" || paymentStatus === "SUCCESS";
+  return statusOk && paid;
 }
 
 export function canRenewSubscription(status: string): boolean {
@@ -14,7 +17,7 @@ export function canRenewSubscription(status: string): boolean {
 }
 
 export function canPaySubscription(status: string): boolean {
-  return status === "PENDING";
+  return status === "PENDING_PAYMENT" || status === "PENDING";
 }
 
 export function isSubscriptionExpired(endDate: string, referenceDate: string): boolean {

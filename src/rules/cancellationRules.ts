@@ -9,40 +9,54 @@ export interface CancellationQuote {
 }
 
 export function canCancelReservation(status: string): boolean {
-  return status === "CONFIRMED" || status === "PENDING";
+  // Backend: CONFIRMED hoặc PENDING_PAYMENT ("PENDING" là giá trị cũ của dữ liệu mẫu)
+  return status === "CONFIRMED" || status === "PENDING_PAYMENT" || status === "PENDING";
 }
 
+export type CancellationPolicyType = "FREE_CANCELLATION_BY_DAYS" | "NON_REFUNDABLE";
+
+export interface CancellationPolicy {
+  type: CancellationPolicyType;
+  /** Số ngày tối thiểu trước check-in để được hủy miễn phí (chỉ dùng với FREE_CANCELLATION_BY_DAYS) */
+  freeCancellationDays?: number;
+}
+
+export const DEFAULT_CANCELLATION_POLICY: CancellationPolicy = {
+  type: "FREE_CANCELLATION_BY_DAYS",
+  freeCancellationDays: 7,
+};
+
+/**
+ * Chính sách cấu hình được như backend: hủy đủ sớm thì hoàn toàn bộ phần còn lại, ngược lại hoặc NON_REFUNDABLE thì không hoàn.
+ */
 export function calculateCancellationQuote(
   checkInDate: string,
   cancelDate: string,
-  depositAmount: number
+  depositAmount: number,
+  policy: CancellationPolicy = DEFAULT_CANCELLATION_POLICY
 ): CancellationQuote {
-  const checkIn = parseISO(checkInDate);
-  const cancel = parseISO(cancelDate);
-  const daysDiff = differenceInDays(checkIn, cancel);
+  const daysDiff = differenceInDays(parseISO(checkInDate), parseISO(cancelDate));
 
-  let refundPercent = 0;
-  let policyDesc = "";
+  let refundAmount = 0;
+  let policyDesc: string;
 
-  if (daysDiff >= 7) {
-    refundPercent = 100;
-    policyDesc = "Hủy trước 7 ngày: Hoàn 100% tiền cọc (không phạt)";
-  } else if (daysDiff >= 3) {
-    refundPercent = 50;
-    policyDesc = "Hủy từ 3-6 ngày: Hoàn 50% tiền cọc (phạt 50%)";
+  if (policy.type === "NON_REFUNDABLE") {
+    policyDesc = "Chính sách không hoàn tiền: không hoàn cọc";
   } else {
-    refundPercent = 0;
-    policyDesc = "Hủy dưới 3 ngày: Không hoàn cọc (phạt 100% tiền cọc)";
+    const freeDays = policy.freeCancellationDays ?? 0;
+    if (daysDiff >= freeDays) {
+      refundAmount = depositAmount;
+      policyDesc = `Hủy trước ${freeDays} ngày: hoàn toàn bộ tiền cọc`;
+    } else {
+      policyDesc = `Hủy dưới ${freeDays} ngày: không hoàn cọc`;
+    }
   }
-
-  const refundAmount = Math.round((depositAmount * refundPercent) / 100);
-  const penaltyAmount = depositAmount - refundAmount;
 
   return {
     daysBeforeCheckIn: Math.max(0, daysDiff),
     depositAmount,
     refundAmount,
-    penaltyAmount,
+    penaltyAmount: depositAmount - refundAmount,
     policyDescription: policyDesc,
   };
 }

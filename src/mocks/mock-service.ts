@@ -1754,7 +1754,7 @@ export const mockService: IApiService = {
       const issue = db._ext_hk_issue.find((h: any) => h.room_id === r.id && h.status !== "RESOLVED");
       return {
         ...r,
-        cleaningStatus: r.status === "VACANT_DIRTY" ? "Cần dọn" : r.status === "CLEANING" ? "Đang dọn" : "Đã xong",
+        cleaningStatus: r.status === "DIRTY" ? "Cần dọn" : r.status === "CLEANING" ? "Đang dọn" : "Đã xong",
         hkIssue: issue,
       };
     }) as any;
@@ -1910,7 +1910,7 @@ export const mockService: IApiService = {
     for (const rr of resRooms) {
       const room = db.rooms.find((r: any) => r.id === rr.room_id);
       if (room) {
-        room.status = "VACANT_DIRTY";
+        room.status = "DIRTY";
         room.is_available = false;
       }
     }

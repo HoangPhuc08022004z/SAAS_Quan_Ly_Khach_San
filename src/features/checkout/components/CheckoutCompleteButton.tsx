@@ -29,7 +29,7 @@ export function CheckoutCompleteButton({
       setIsSubmitting(true);
       await api.checkOut(reservationId);
       toast.success(
-        `Hoàn tất trả phòng cho đơn ${reservationCode}. Các phòng đã chuyển sang trạng thái Cần dọn (VACANT_DIRTY)!`
+        `Hoàn tất trả phòng cho đơn ${reservationCode}. Các phòng đã chuyển sang trạng thái Cần dọn (DIRTY)!`
       );
       setShowConfirm(false);
       onSuccess();
@@ -74,7 +74,7 @@ export function CheckoutCompleteButton({
         onClose={() => setShowConfirm(false)}
         onConfirm={handleConfirmCheckout}
         title="Xác nhận hoàn tất thủ tục Check-out?"
-        description={`Bạn có chắc chắn muốn trả phòng cho đơn ${reservationCode}? Hệ thống sẽ giải phóng phòng và tự động chuyển các phòng sang trạng thái Bẩn (VACANT_DIRTY) để chuyển tiếp cho bộ phận buồng phòng.`}
+        description={`Bạn có chắc chắn muốn trả phòng cho đơn ${reservationCode}? Hệ thống sẽ giải phóng phòng và tự động chuyển các phòng sang trạng thái Bẩn (DIRTY) để chuyển tiếp cho bộ phận buồng phòng.`}
         confirmText={isSubmitting ? "Đang xử lý..." : "Xác nhận trả phòng"}
       />
     </div>

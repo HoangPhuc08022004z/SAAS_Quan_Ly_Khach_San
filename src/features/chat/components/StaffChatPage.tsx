@@ -10,7 +10,7 @@ export function StaffChatPage() {
 
   const sopTopics = [
     { title: "Quy trình Check-in", desc: "Điều kiện bàn giao phòng, kiểm tra trạng thái READY và xác thực giấy tờ khách." },
-    { title: "Quy trình Check-out & Quyết toán", desc: "Đối soát Folio, tất toán công nợ về 0 đ và chuyển trạng thái phòng VACANT_DIRTY." },
+    { title: "Quy trình Check-out & Quyết toán", desc: "Đối soát Folio, tất toán công nợ về 0 đ và chuyển trạng thái phòng DIRTY." },
     { title: "Xử lý No-Show & Khấu trừ cọc", desc: "Mốc 14:00, thời gian chờ phản hồi 12 giờ, Manager xác nhận và giải phóng phòng." },
     { title: "Chốt sổ Night Audit", desc: "Tổng hợp số liệu doanh thu phòng, F&B, kiểm toán số liệu và quy trình điều chỉnh." },
   ];

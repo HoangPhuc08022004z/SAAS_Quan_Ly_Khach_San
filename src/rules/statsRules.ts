@@ -1,5 +1,6 @@
 export function canConfirmDailyStats(status: string): boolean {
-  return status === "PENDING" || status === "ADJUSTED";
+  // Backend: REVIEWING → CONFIRMED. "PENDING"/"ADJUSTED" là trạng thái cũ của dữ liệu mẫu.
+  return status === "REVIEWING" || status === "PENDING" || status === "ADJUSTED";
 }
 
 export function canAdjustDailyStats(status: string): boolean {

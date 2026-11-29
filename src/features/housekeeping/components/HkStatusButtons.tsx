@@ -41,11 +41,11 @@ export function HkStatusButtons({
         </button>
       )}
 
-      {currentStatus !== "VACANT_DIRTY" && (
+      {currentStatus !== "DIRTY" && (
         <button
           type="button"
           disabled={disabled}
-          onClick={() => onUpdateStatus("VACANT_DIRTY")}
+          onClick={() => onUpdateStatus("DIRTY")}
           className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/30 transition-all active:scale-95 disabled:opacity-50"
         >
           <AlertOctagon className="w-3.5 h-3.5" />

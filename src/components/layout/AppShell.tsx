@@ -23,7 +23,8 @@ export function AppShell({ portal, children }: AppShellProps) {
   const { isTenantSuspended, isSubscriptionExpired, isAdmin, isOwner, isPmsStaff } = useSession();
   const router = useRouter();
   const pathname = usePathname();
-  const [hydrated, setHydrated] = useState(() => useSessionStore.persist?.hasHydrated?.() ?? false);
+  // Luôn bắt đầu false: lần render đầu của trình duyệt store còn rỗng, chỉ chuyển hướng sau khi đã nạp phiên
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     const persist = useSessionStore.persist;

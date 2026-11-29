@@ -125,7 +125,7 @@ export interface Room {
   property_id: string;
   room_number: string;
   floor: number;
-  status: "READY" | "OCCUPIED" | "VACANT_DIRTY" | "CLEANING" | "MAINTENANCE";
+  status: "READY" | "OCCUPIED" | "DIRTY" | "CLEANING" | "MAINTENANCE";
   is_available: boolean;
   description: string;
 }

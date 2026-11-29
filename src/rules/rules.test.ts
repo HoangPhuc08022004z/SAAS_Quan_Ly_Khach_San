@@ -29,6 +29,7 @@ describe("Business Rules Unit Tests", () => {
     it("canActivateSubscription only when status is PENDING/EXPIRED and payment is SUCCESS", () => {
       expect(canActivateSubscription("PENDING", "SUCCESS")).toBe(true);
       expect(canActivateSubscription("PENDING", "FAILED")).toBe(false);
+      expect(canActivateSubscription("PENDING_PAYMENT", "SUCCEEDED")).toBe(true);
       expect(canActivateSubscription("CANCELLED", "SUCCESS")).toBe(false);
     });
 
@@ -96,7 +97,7 @@ describe("Business Rules Unit Tests", () => {
       const readyState = [{ roomId: "r1", roomNumber: "101", status: "READY" as const }];
       expect(canCheckInReservation("CONFIRMED", readyState).canCheckIn).toBe(true);
 
-      const dirtyState = [{ roomId: "r1", roomNumber: "101", status: "VACANT_DIRTY" as const }];
+      const dirtyState = [{ roomId: "r1", roomNumber: "101", status: "DIRTY" as const }];
       expect(canCheckInReservation("CONFIRMED", dirtyState).canCheckIn).toBe(false);
 
       const issueState = [{ roomId: "r1", roomNumber: "101", status: "READY" as const, hasUnresolvedIssue: true }];
@@ -110,6 +111,7 @@ describe("Business Rules Unit Tests", () => {
       expect(canCheckOut("CHECKED_IN", 0).canCheckOut).toBe(true);
       expect(canCheckOut("CHECKED_IN", 200000).canCheckOut).toBe(false);
       expect(canCheckOut("CONFIRMED", 0).canCheckOut).toBe(false);
+      expect(canCheckOut("CHECKED_IN", -50000).canCheckOut).toBe(true);
       expect(needsRefundOnCheckout(-50000)).toBe(true);
     });
   });
@@ -121,8 +123,8 @@ describe("Business Rules Unit Tests", () => {
       expect(quote7Days.penaltyAmount).toBe(0);
 
       const quote4Days = calculateCancellationQuote("2026-10-15", "2026-10-11", 1000000);
-      expect(quote4Days.refundAmount).toBe(500000);
-      expect(quote4Days.penaltyAmount).toBe(500000);
+      expect(quote4Days.refundAmount).toBe(0);
+      expect(quote4Days.penaltyAmount).toBe(1000000);
 
       const quote1Day = calculateCancellationQuote("2026-10-12", "2026-10-11", 1000000);
       expect(quote1Day.refundAmount).toBe(0);
@@ -131,6 +133,7 @@ describe("Business Rules Unit Tests", () => {
 
     it("allows cancel only for CONFIRMED or PENDING", () => {
       expect(canCancelReservation("CONFIRMED")).toBe(true);
+      expect(canCancelReservation("PENDING_PAYMENT")).toBe(true);
       expect(canCancelReservation("CHECKED_IN")).toBe(false);
     });
   });
@@ -166,6 +169,7 @@ describe("Business Rules Unit Tests", () => {
   describe("statsRules", () => {
     it("checks confirmation and validates adjustment", () => {
       expect(canConfirmDailyStats("PENDING")).toBe(true);
+      expect(canConfirmDailyStats("REVIEWING")).toBe(true);
       expect(canConfirmDailyStats("CONFIRMED")).toBe(false);
 
       const invalidReason = validateAdjustment("", 10, 15);

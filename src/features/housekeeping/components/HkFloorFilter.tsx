@@ -62,7 +62,7 @@ export function HkFloorFilter({
           className="text-xs font-medium bg-background border rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-primary focus:outline-none"
         >
           <option value="ALL">Tất cả trạng thái</option>
-          <option value="VACANT_DIRTY">Chờ dọn (Bẩn)</option>
+          <option value="DIRTY">Chờ dọn (Bẩn)</option>
           <option value="CLEANING">Đang dọn</option>
           <option value="READY">Đã sẵn sàng</option>
           <option value="OCCUPIED">Đang có khách</option>

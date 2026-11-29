@@ -1,7 +1,7 @@
 export interface RoomCheckinState {
   roomId: string;
   roomNumber: string;
-  status: "READY" | "OCCUPIED" | "VACANT_DIRTY" | "CLEANING" | "MAINTENANCE";
+  status: "READY" | "OCCUPIED" | "DIRTY" | "CLEANING" | "MAINTENANCE";
   hasUnresolvedIssue?: boolean;
 }
 

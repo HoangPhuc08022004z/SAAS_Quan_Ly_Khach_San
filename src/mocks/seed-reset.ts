@@ -481,7 +481,7 @@ export function generateSeedData() {
   // Property 1 has 22 rooms (10 Deluxe, 6 Suite, 6 Twin)
   const rooms: any[] = [];
   // 10 Deluxe King (101 -> 110)
-  const deluxeStatuses = ["READY", "OCCUPIED", "OCCUPIED", "READY", "VACANT_DIRTY", "CLEANING", "MAINTENANCE", "READY", "OCCUPIED", "READY"];
+  const deluxeStatuses = ["READY", "OCCUPIED", "OCCUPIED", "READY", "DIRTY", "CLEANING", "MAINTENANCE", "READY", "OCCUPIED", "READY"];
   for (let i = 1; i <= 10; i++) {
     const num = `10${i === 10 ? "10" : "0" + i}`.slice(-3);
     const st = deluxeStatuses[i - 1];
@@ -498,7 +498,7 @@ export function generateSeedData() {
   }
 
   // 6 Suite King (201 -> 206)
-  const suiteStatuses = ["READY", "OCCUPIED", "READY", "CLEANING", "OCCUPIED", "VACANT_DIRTY"];
+  const suiteStatuses = ["READY", "OCCUPIED", "READY", "CLEANING", "OCCUPIED", "DIRTY"];
   for (let i = 1; i <= 6; i++) {
     const st = suiteStatuses[i - 1];
     rooms.push({
@@ -514,7 +514,7 @@ export function generateSeedData() {
   }
 
   // 6 Standard Twin (301 -> 306)
-  const twinStatuses = ["READY", "OCCUPIED", "READY", "READY", "VACANT_DIRTY", "READY"];
+  const twinStatuses = ["READY", "OCCUPIED", "READY", "READY", "DIRTY", "READY"];
   for (let i = 1; i <= 6; i++) {
     const st = twinStatuses[i - 1];
     rooms.push({
