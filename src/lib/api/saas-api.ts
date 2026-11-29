@@ -41,6 +41,7 @@ import {
   ISaasOpenApiService,
 } from "./types/openapi.interface";
 import { DATA_SOURCE } from "@/config/constants";
+import { httpFetch } from "./http";
 
 // Trên browser: dùng URL rỗng → request đi qua Next.js proxy (tránh CORS)
 // Trên server (SSR): dùng URL backend trực tiếp vì server-to-server không bị CORS
@@ -129,7 +130,7 @@ class SaasApiClient implements ISaasOpenApiService {
     }
 
     try {
-      const response = await fetch(url, {
+      const response = await httpFetch(url, {
         ...options,
         headers,
       });

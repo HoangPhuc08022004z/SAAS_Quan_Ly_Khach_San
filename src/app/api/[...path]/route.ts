@@ -79,11 +79,23 @@ async function proxyRequest(
   }
 
   try {
-    const backendRes = await fetch(targetUrl, {
-      method: req.method,
-      headers: forwardHeaders,
-      body: body || undefined,
-    });
+    // GET/HEAD: tự thử lại khi đường hầm rớt kết nối chập chờn; thao tác ghi thì không (tránh ghi trùng)
+    const retryable = req.method === "GET" || req.method === "HEAD";
+    let backendRes: Response | undefined;
+    for (let i = 0; ; i++) {
+      try {
+        backendRes = await fetch(targetUrl, {
+          method: req.method,
+          headers: forwardHeaders,
+          body: body || undefined,
+          signal: AbortSignal.timeout(25000),
+        });
+        break;
+      } catch (e) {
+        if (!retryable || i >= 2) throw e;
+        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+      }
+    }
 
     // ngrok tự trả lỗi (HTML) khi tunnel tắt hoặc backend phía sau không phản hồi
     const ngrokError = backendRes.headers.get("ngrok-error-code");

@@ -1,6 +1,7 @@
 /**
  * Client cho nhóm API PMS + đặt phòng công khai — theo "Tài liệu API — SaaS PMS With Chat Bot" (mục 5).
  */
+import { httpFetch } from "./http";
 import { saasApi } from "./saas-api";
 
 const request = <T>(endpoint: string, options?: RequestInit) => saasApi.request<T>(endpoint, options);
@@ -58,7 +59,7 @@ async function askText(endpoint: string, init: RequestInit = {}): Promise<string
   const token = saasApi.getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const response = await fetch(`${saasApi.getBaseUrl()}${endpoint}`, { ...init, headers });
+  const response = await httpFetch(`${saasApi.getBaseUrl()}${endpoint}`, { ...init, headers });
   const raw = await response.text();
 
   if (!response.ok) {
