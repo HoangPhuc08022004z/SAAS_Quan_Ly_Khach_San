@@ -36,6 +36,7 @@ interface Selection {
   roomNumber: string;
   roomTypeName: string;
   nightlyPrice: number;
+  capacity: number; // sức chứa của phòng (người)
 }
 
 export function PropertyGuestView({ propertyId }: { propertyId: string }) {
@@ -109,17 +110,31 @@ export function PropertyGuestView({ propertyId }: { propertyId: string }) {
         ? prev.filter((s) => s.roomId !== roomId)
         : [
             ...prev,
-            { roomId, roomRateId, roomNumber, roomTypeName: type.name, nightlyPrice: Number(rate.price) },
+            { roomId, roomRateId, roomNumber, roomTypeName: type.name, nightlyPrice: Number(rate.price), capacity: type.capacity },
           ]
     );
   };
 
+  const selectedCapacity = selected.reduce((sum, s) => sum + s.capacity, 0);
+  const guestsNum = Number(guestCount);
+  const overCapacity = guestsNum > selectedCapacity;
   const estimatedTotal = selected.reduce((sum, s) => sum + s.nightlyPrice * nights, 0);
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selected.length === 0) {
       toast.error("Vui lòng chọn ít nhất một phòng.");
+      return;
+    }
+    // Backend từ chối (400) khi số khách vượt tổng sức chứa các phòng đã chọn → chặn trước ở giao diện
+    if (!(guestsNum > 0)) {
+      toast.error("Số khách phải lớn hơn 0.");
+      return;
+    }
+    if (overCapacity) {
+      toast.error(
+        `${guestsNum} khách vượt sức chứa của các phòng đã chọn (tối đa ${selectedCapacity} người). Hãy chọn thêm phòng hoặc giảm số khách.`
+      );
       return;
     }
     if (!guest.fullName.trim()) {
@@ -352,6 +367,10 @@ export function PropertyGuestView({ propertyId }: { propertyId: string }) {
                 <MoneyText amount={estimatedTotal} className="font-extrabold text-blue-600" />
               </div>
             </div>
+            <p className={`text-[11px] font-semibold ${overCapacity ? "text-rose-600" : "text-slate-500"}`}>
+              Sức chứa các phòng đã chọn: {selectedCapacity} người · Số khách: {guestsNum || 0}
+              {overCapacity ? " — vượt sức chứa, hãy chọn thêm phòng hoặc giảm số khách." : ""}
+            </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">

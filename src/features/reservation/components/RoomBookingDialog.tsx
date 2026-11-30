@@ -47,6 +47,10 @@ export function RoomBookingDialog({ propertyId, type, checkIn, checkOut, nights,
   const goGuest = () => {
     if (!rate) return toast.error("Loại phòng này chưa có mức giá để đặt.");
     if (picked.length === 0) return toast.error("Vui lòng chọn ít nhất một phòng.");
+    if (picked.length * type.capacity < guestCount) {
+      const need = Math.ceil(guestCount / type.capacity);
+      return toast.error(`${guestCount} khách vượt sức chứa ${picked.length} phòng (${type.capacity} người/phòng). Cần chọn tối thiểu ${need} phòng.`);
+    }
     if (picked.length < type.minimumRoomsRequired) return toast.error(`Loại phòng này cần đặt tối thiểu ${type.minimumRoomsRequired} phòng.`);
     setStep("GUEST");
   };
