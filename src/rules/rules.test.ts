@@ -17,7 +17,7 @@ import {
   isRoomAvailableForDates,
   calculateDepositRequired,
 } from "./bookingRules";
-import { canCheckInReservation } from "./checkinRules";
+import { canCheckInReservation, isBeforeCheckInDate, checkInTooEarlyMessage } from "./checkinRules";
 import { calculateBalance, canCheckOut, needsRefundOnCheckout } from "./checkoutRules";
 import { calculateCancellationQuote, canCancelReservation } from "./cancellationRules";
 import { isNoShowCandidate, calculateNoShowDepositSettlement } from "./noShowRules";
@@ -177,6 +177,26 @@ describe("Business Rules Unit Tests", () => {
 
       const validAdjustment = validateAdjustment("Khách check-in muộn bổ sung", 10, 12);
       expect(validAdjustment.valid).toBe(true);
+    });
+  });
+
+  describe("checkinRules — ngày nhận phòng", () => {
+    const today = "2026-12-01";
+    it("chặn khi hôm nay trước ngày check-in", () => {
+      expect(isBeforeCheckInDate("2026-12-03", today)).toBe(true);
+      expect(isBeforeCheckInDate("2026-12-02", today)).toBe(true);
+    });
+    it("cho phép khi đúng ngày hoặc đã qua ngày check-in", () => {
+      expect(isBeforeCheckInDate("2026-12-01", today)).toBe(false);
+      expect(isBeforeCheckInDate("2026-11-30", today)).toBe(false);
+      expect(isBeforeCheckInDate("2026-11-29", today)).toBe(false);
+    });
+    it("canCheckInReservation trả lý do khi check-in quá sớm", () => {
+      const rooms = [{ roomId: "1", roomNumber: "101", status: "READY" as const }];
+      const early = canCheckInReservation("CONFIRMED", rooms, "2026-12-03", today);
+      expect(early.canCheckIn).toBe(false);
+      expect(early.reasons).toContain(checkInTooEarlyMessage("2026-12-03"));
+      expect(canCheckInReservation("CONFIRMED", rooms, "2026-12-01", today).canCheckIn).toBe(true);
     });
   });
 });

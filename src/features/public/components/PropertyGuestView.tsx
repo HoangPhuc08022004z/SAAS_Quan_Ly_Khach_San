@@ -164,7 +164,7 @@ export function PropertyGuestView({ propertyId }: { propertyId: string }) {
       saveReservation({ code: res.reservationCode, email: guest.email.trim() || undefined, phone: guest.phone.trim() || undefined, checkInDate: checkIn });
       toast.success(`Đã giữ phòng! Mã đặt phòng: ${res.reservationCode}`);
     } catch (err: any) {
-      toast.error(err?.message || "Không thể tạo đặt phòng.");
+      toast.error(err?.message || "Không thể tạo đặt phòng.", { duration: 9000 });
     } finally {
       setIsBooking(false);
     }

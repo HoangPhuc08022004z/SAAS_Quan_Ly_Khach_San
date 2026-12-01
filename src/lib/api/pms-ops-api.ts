@@ -102,8 +102,8 @@ export const checkInApi = {
 
 // ============================================================================
 // CHECK-OUT  (token nhân viên; propertyId trên đường dẫn phải trùng propertyId trong token)
-// Quyền: balance/folio = CHECKOUT_VIEW, balance-payment = PAYMENT_CREATE, confirm = CHECKOUT_EXECUTE.
-// Lỗi 409: đặt phòng không ở CHECKED_IN (hoặc còn balanceDue > 0 khi confirm).
+// Quyền: balance/folio = CHECKOUT_VIEW, balance-payment = PAYMENT_CREATE, update-room-status = CHECKOUT_EXECUTE.
+// Lỗi 409: đặt phòng không ở CHECKED_IN (hoặc còn balanceDue > 0 khi update-room-status).
 // ============================================================================
 
 export interface CheckoutBalance {
@@ -177,10 +177,13 @@ export const checkOutApi = {
       send("POST")
     ),
 
-  /** POST /api/properties/{propertyId}/check-out/reservations/{reservationCode}/confirm — không có body (CHECKOUT_EXECUTE) */
-  confirm: (propertyId: number | string, reservationCode: string) =>
+  /**
+   * POST /api/properties/{propertyId}/check-out/reservations/{reservationCode}/update-room-status — không có body (CHECKOUT_EXECUTE)
+   * (trước đây là .../confirm). Phòng OCCUPIED → DIRTY, đặt phòng → CHECKED_OUT.
+   */
+  updateRoomStatus: (propertyId: number | string, reservationCode: string) =>
     request<CheckOutConfirmed>(
-      `/api/properties/${propertyId}/check-out/reservations/${enc(reservationCode)}/confirm`,
+      `/api/properties/${propertyId}/check-out/reservations/${enc(reservationCode)}/update-room-status`,
       send("POST")
     ),
 };

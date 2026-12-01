@@ -1,6 +1,6 @@
 "use client";
 
-// API: check-out balance / folio / balance-payment / confirm (xem CheckoutFlow)
+// API: check-out balance / folio / balance-payment / update-room-status (xem CheckoutFlow)
 import React, { Suspense } from "react";
 import { CheckoutFlow } from "@/features/checkout/components/CheckoutFlow";
 

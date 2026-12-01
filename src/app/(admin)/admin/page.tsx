@@ -7,7 +7,7 @@ import React from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { AsyncBoundary } from "@/components/feedback/AsyncBoundary";
 import { StatCard } from "@/components/data/StatCard";
-import { PendingApprovalList } from "@/features/admin/components/DashboardCharts";
+import { PendingApprovalList } from "@/features/admin/components/PendingApprovalList";
 import { fetchPlans, saasApi } from "@/lib/api";
 import { useAsyncData } from "@/lib/hooks/use-async-data";
 

@@ -6,6 +6,8 @@
     "dev": "next dev -p 5173",
     "build": "next build",
     "start": "next start -p 5173",
+    "local": "next build && next start -p 5173",
+    "tunnel": "ngrok http --url=enquirer-upfront-mantis.ngrok-free.dev 8080",
     "lint": "eslint",
     "test": "vitest run"
   },

@@ -1,6 +1,6 @@
 "use client";
 
-// API: GET .../check-out/reservations/{code}/balance, GET .../folio, POST .../balance-payment, POST .../confirm
+// API: GET .../check-out/reservations/{code}/balance, GET .../folio, POST .../balance-payment, POST .../update-room-status
 //      (token nhân viên PMS; quyền CHECKOUT_VIEW / PAYMENT_CREATE / CHECKOUT_EXECUTE)
 // Link thanh toán số dư: POST /api/public/reservations/{code}/payments/{paymentId}/checkout-session (công khai, cần email/SĐT của khách)
 import React, { useCallback, useEffect, useState } from "react";
@@ -125,7 +125,7 @@ export function CheckoutFlow() {
   const confirm = async () => {
     setConfirming(true);
     try {
-      const res = await checkOutApi.confirm(propertyId, active);
+      const res = await checkOutApi.updateRoomStatus(propertyId, active);
       setDone(res);
       toast.success(`Đã trả phòng cho đặt phòng ${res.reservationCode}.`);
       setConfirmOpen(false);

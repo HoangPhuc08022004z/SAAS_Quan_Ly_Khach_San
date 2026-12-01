@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { DateText } from "@/components/data/DateText";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
+import { checkInTooEarlyMessage, isBeforeCheckInDate } from "@/rules/checkinRules";
 import {
   Card, ErrorBox, Field, NoProperty, Pill, ReservationStatus, Spinner,
   btnGhost, btnPrimary, inputCls, usePmsProperty,
@@ -86,7 +87,8 @@ export function CheckinFlow() {
       const x = readiness[r.roomId];
       return x && !("error" in x) && x.isReady;
     });
-  const canComplete = reservation?.status === "CONFIRMED" && allReady;
+  const tooEarly = !!reservation && isBeforeCheckInDate(reservation.checkInDate);
+  const canComplete = reservation?.status === "CONFIRMED" && allReady && !tooEarly;
 
   const complete = async () => {
     if (!reservation) return;
@@ -109,7 +111,9 @@ export function CheckinFlow() {
     reservation && !canComplete
       ? reservation.status !== "CONFIRMED"
         ? `Đặt phòng đang ở trạng thái "${reservation.status}", chỉ đặt phòng đã xác nhận (đã cọc) mới nhận phòng được.`
-        : "Có phòng chưa sẵn sàng (cần trạng thái READY) hoặc chưa kiểm tra được."
+        : tooEarly
+          ? checkInTooEarlyMessage(reservation.checkInDate)
+          : "Có phòng chưa sẵn sàng (cần trạng thái READY) hoặc chưa kiểm tra được."
       : null;
 
   return (
