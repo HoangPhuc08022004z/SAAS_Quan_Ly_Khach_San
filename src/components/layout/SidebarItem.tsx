@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Icons from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { isNavItemActive } from "./nav-active";
 import { useCan } from "@/lib/auth/use-can";
 import { useSessionStore } from "@/lib/auth/session-store";
 import { matchesPmsRole, type PmsRoleKey } from "@/config/roles";
@@ -17,6 +18,8 @@ interface SidebarItemProps {
   permission?: string;
   roles?: PmsRoleKey[];
   collapsed?: boolean;
+  /** Toàn bộ href trong cùng menu — để chỉ làm nổi bật MỘT mục khớp cụ thể nhất (vd /admin không sáng khi đang ở /admin/plans) */
+  allHrefs?: string[];
 }
 
 export function SidebarItem({
@@ -27,6 +30,7 @@ export function SidebarItem({
   permission,
   roles,
   collapsed = false,
+  allHrefs,
 }: SidebarItemProps) {
   const pathname = usePathname();
   const canAccess = useCan(permission);
@@ -35,7 +39,7 @@ export function SidebarItem({
   if (!canAccess) return null;
   if (roles && !matchesPmsRole(role, roles)) return null;
 
-  const isActive = pathname === href || (href !== "/" && pathname.startsWith(href) && href.length > 5);
+  const isActive = isNavItemActive(pathname, href, allHrefs);
   // @ts-expect-error icon dynamic lookup
   const IconComponent = Icons[iconName] || Icons.Circle;
 

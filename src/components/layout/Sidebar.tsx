@@ -113,6 +113,7 @@ export function Sidebar({ portal, className }: SidebarProps) {
             permission={item.permission}
             roles={item.roles}
             collapsed={collapsed}
+            allHrefs={navItems.map((n) => n.href)}
           />
         ))}
       </nav>

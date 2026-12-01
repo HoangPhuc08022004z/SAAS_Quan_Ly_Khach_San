@@ -43,6 +43,7 @@ export function MobileDrawer({ portal, isOpen, onClose }: MobileDrawerProps) {
               badge={item.badge}
               permission={item.permission}
               roles={item.roles}
+              allHrefs={navItems.map((n) => n.href)}
             />
           ))}
         </nav>
