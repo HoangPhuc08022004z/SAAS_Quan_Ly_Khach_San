@@ -25,6 +25,34 @@ interface ChatWidgetProps {
   className?: string;
 }
 
+// Chế độ hội thoại do BACKEND quản lý (memory theo phiên). FE chỉ gửi câu chọn chế độ; backend nhận diện cụm "chuyển sang" + tên chế độ.
+type ChatMode = "POLICY" | "NORMAL" | "BOOKING";
+const MODE_OPTIONS: Record<"guest" | "platform", { id: ChatMode; label: string; hint: string; send: string }[]> = {
+  guest: [
+    { id: "POLICY", label: "POLICY", hint: "Hỏi chính sách khách sạn", send: "chuyển sang chế độ POLICY" },
+    { id: "NORMAL", label: "NORMAL", hint: "Trò chuyện thông thường", send: "chuyển sang chế độ thông thường" },
+    { id: "BOOKING", label: "BOOKING", hint: "Tìm phòng trống", send: "chuyển sang chế độ BOOKING" },
+  ],
+  platform: [
+    { id: "POLICY", label: "POLICY", hint: "Tra cứu chính sách SaaS", send: "chuyển sang chế độ POLICY" },
+    { id: "NORMAL", label: "NORMAL", hint: "Trò chuyện thông thường", send: "chuyển sang chế độ thông thường" },
+  ],
+};
+
+/** Suy ra chế độ hiện tại từ câu xác nhận của backend: "Đã chuyển sang chế độ ..." */
+function detectModeSwitch(text: string): ChatMode | null {
+  if (!/đã chuyển sang chế độ/i.test(text)) return null;
+  if (/BOOKING/i.test(text)) return "BOOKING";
+  if (/POLICY|chính sách/i.test(text)) return "POLICY";
+  if (/NORMAL|thông thường/i.test(text)) return "NORMAL";
+  return null;
+}
+
+/** Backend SaaS hỏi xác nhận tạo Support Ticket → hiện nút trả lời nhanh (backend chỉ tạo Ticket khi nhận "Có") */
+function asksTicketConfirm(text: string) {
+  return /support ticket/i.test(text) && /không\s*\?/i.test(text);
+}
+
 function friendlyError(detail: string, mode: ChatWidgetProps["mode"]) {
   if (/401|expired|Unauthorized/i.test(detail)) return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại rồi hỏi tiếp.";
   if (/403|Forbidden|chỉ dành cho/i.test(detail))
@@ -45,6 +73,7 @@ export function ChatWidget({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [currentMode, setCurrentMode] = useState<ChatMode | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { role, currentPropertyId } = useSession();
 
@@ -54,29 +83,29 @@ export function ChatWidget({
   useEffect(() => {
     let welcome = "Xin chào! Tôi là trợ lý ảo AI. Tôi có thể giúp gì cho bạn?";
     if (mode === "guest") {
-      welcome = "Chào mừng quý khách! Tôi có thể giải đáp thông tin về giá phòng, giờ nhận/trả phòng và chính sách khách sạn.";
+      welcome = "Chào mừng quý khách! Hãy chọn chế độ ở phía dưới: POLICY (chính sách khách sạn), NORMAL (trò chuyện) hoặc BOOKING (tìm phòng trống).";
     } else if (mode === "staff") {
       welcome = `Chào ${role?.name || "bạn"}! Tôi là trợ lý SOP và dữ liệu PMS. Bạn có thể hỏi số liệu ngày hoặc quy trình vận hành.`;
     } else if (mode === "owner") {
       welcome = "Chào bạn! Tôi trả lời dựa trên tài liệu chính sách của khách sạn này. Bạn muốn hỏi gì?";
     } else if (mode === "platform") {
-      welcome = "Chào bạn! Tôi có thể hỗ trợ giải đáp các thắc mắc về cài đặt hệ thống SaaS, cổng thanh toán hoặc tạo yêu cầu hỗ trợ.";
+      welcome = "Chào bạn! Hãy chọn chế độ ở phía dưới: POLICY (tra cứu chính sách SaaS) hoặc NORMAL (trò chuyện). Nếu chưa tìm được câu trả lời, tôi sẽ hỏi bạn có muốn tạo Support Ticket không.";
     }
 
     setMessages([{ id: "msg_welcome", sender: "bot", text: welcome }]);
 
     if (mode === "staff") {
       setSuggestions(["Quy trình check-in như thế nào?", "Chính sách hủy phòng và hoàn cọc?", "Giờ nhận phòng, trả phòng tiêu chuẩn?"]);
-    } else if (mode === "guest") {
-      setSuggestions(["Giờ nhận phòng tiêu chuẩn?", "Giá phòng và phòng còn trống?", "Chính sách hủy phòng"]);
     }
+    // Khách/SaaS: gợi ý là các chế độ (backend yêu cầu chọn chế độ ở lượt đầu); chế độ cũ của phiên sẽ được backend nhớ
+    setCurrentMode(null);
   }, [mode, role]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
 
-  const handleSend = async (textToSend?: string) => {
+  const handleSend = async (textToSend?: string, displayText?: string, modeChoice?: ChatMode) => {
     const query = textToSend || input;
     if (!query.trim() || isLoading) return;
 
@@ -85,7 +114,7 @@ export function ChatWidget({
       return;
     }
 
-    const userMsg: ChatMessage = { id: `usr_${Date.now()}`, sender: "user", text: query };
+    const userMsg: ChatMessage = { id: `usr_${Date.now()}`, sender: "user", text: displayText || query };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setIsLoading(true);
@@ -108,6 +137,10 @@ export function ChatWidget({
         // GET /api/v1/chat/saas?question= (Owner)
         botResponse = { answer: await askChatbot(query) };
       }
+
+      const switched = detectModeSwitch(botResponse.answer);
+      if (switched) setCurrentMode(switched);
+      else if (modeChoice && !/chế độ nào/i.test(botResponse.answer)) setCurrentMode(modeChoice);
 
       setMessages((prev) => [
         ...prev,
@@ -230,6 +263,50 @@ export function ChatWidget({
         {isLoading && <TypingIndicator />}
         <div ref={messagesEndRef} />
       </div>
+
+      {/* Xác nhận tạo Support Ticket (SaaS): backend chỉ tạo khi người dùng trả lời xác nhận rõ ràng */}
+      {mode === "platform" && !isLoading && (() => {
+        const last = messages[messages.length - 1];
+        return last?.sender === "bot" && asksTicketConfirm(last.text) ? (
+          <div className="flex gap-2 px-3 pb-2">
+            <button type="button" onClick={() => handleSend("Có", "Có, tạo Ticket")} className="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-blue-700">
+              Có, tạo Ticket
+            </button>
+            <button type="button" onClick={() => handleSend("Không", "Không cần")} className="rounded-full border border-slate-300 px-3 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+              Không cần
+            </button>
+          </div>
+        ) : null;
+      })()}
+
+      {/* Chọn chế độ hội thoại (khách / SaaS) */}
+      {(mode === "guest" || mode === "platform") && (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200/70 px-3 py-2 dark:border-slate-800">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Chế độ</span>
+          {MODE_OPTIONS[mode].map((opt, idx) => (
+            <button
+              key={opt.id}
+              type="button"
+              title={opt.hint}
+              disabled={isLoading}
+              onClick={() => {
+                // Đang hiện menu chọn chế độ → trả lời bằng số thứ tự; còn lại gửi câu "chuyển sang chế độ ..."
+                const last = messages[messages.length - 1];
+                const menuShown = last?.sender === "bot" && /chế độ nào/i.test(last.text);
+                void handleSend(menuShown ? String(idx + 1) : opt.send, `${opt.label} — ${opt.hint}`, opt.id);
+              }}
+              className={cn(
+                "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50",
+                currentMode === opt.id
+                  ? "border-blue-600 bg-blue-600 text-white"
+                  : "border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Suggestions */}
       <RoleSuggestionChips suggestions={suggestions} onSelect={(q) => handleSend(q)} />

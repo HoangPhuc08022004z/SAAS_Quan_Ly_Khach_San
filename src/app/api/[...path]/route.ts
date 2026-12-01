@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// Chatbot gọi LLM nên có thể mất hàng chục giây; Vercel cho phép tối đa 300 giây trên Fluid Compute
+export const maxDuration = 120;
+
+// Cookie phiên chat của khách (HttpOnly, backend tạo) — chỉ chuyển đúng cookie này lên backend
+const CHAT_COOKIE = "customer_chat_session";
+
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_SAAS_API_BASE_URL ||
   process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -69,6 +75,16 @@ async function proxyRequest(
   const auth = req.headers.get("authorization");
   if (auth) forwardHeaders["Authorization"] = auth;
 
+  // Forward cookie phiên chat khách để backend nhận ra đúng cuộc hội thoại (memory theo cookie)
+  const chatCookie = (req.headers.get("cookie") || "")
+    .split(";")
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${CHAT_COOKIE}=`));
+  if (chatCookie) forwardHeaders["Cookie"] = chatCookie;
+
+  // Chatbot có trạng thái (memory/Ticket chờ xác nhận) → không tự thử lại; LLM trả lời chậm nên cho timeout dài
+  const isChat = /(^|\/)chat(\/saas)?$/.test(path);
+
   let body: string | undefined;
   if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS") {
     try {
@@ -80,7 +96,7 @@ async function proxyRequest(
 
   try {
     // GET/HEAD: tự thử lại khi đường hầm rớt kết nối chập chờn; thao tác ghi thì không (tránh ghi trùng)
-    const retryable = req.method === "GET" || req.method === "HEAD";
+    const retryable = (req.method === "GET" || req.method === "HEAD") && !isChat;
     let backendRes: Response | undefined;
     for (let i = 0; ; i++) {
       try {
@@ -88,7 +104,7 @@ async function proxyRequest(
           method: req.method,
           headers: forwardHeaders,
           body: body || undefined,
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(isChat ? 110000 : 25000),
         });
         break;
       } catch (e) {
@@ -108,13 +124,17 @@ async function proxyRequest(
       return NextResponse.json({ message: `Backend không phản hồi (ngrok ${ngrokError}). ${reason}` }, { status: 502 });
     }
 
-    const responseHeaders: Record<string, string> = {
+    const responseHeaders = new Headers({
       "Content-Type": backendRes.headers.get("content-type") || "application/json",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
       "Access-Control-Allow-Headers":
         "Content-Type, Authorization, ngrok-skip-browser-warning",
-    };
+    });
+    // Chuyển Set-Cookie của chatbot khách (customer_chat_session) về trình duyệt
+    for (const c of backendRes.headers.getSetCookie?.() ?? []) {
+      if (c.startsWith(`${CHAT_COOKIE}=`)) responseHeaders.append("Set-Cookie", c);
+    }
 
     let responseBody: string;
     try {

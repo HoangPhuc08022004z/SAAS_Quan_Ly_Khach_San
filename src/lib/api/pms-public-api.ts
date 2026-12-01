@@ -59,7 +59,8 @@ async function askText(endpoint: string, init: RequestInit = {}): Promise<string
   const token = saasApi.getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const response = await httpFetch(`${saasApi.getBaseUrl()}${endpoint}`, { ...init, headers });
+  // credentials: "include" để trình duyệt gửi/nhận cookie phiên chat của khách (customer_chat_session)
+  const response = await httpFetch(`${saasApi.getBaseUrl()}${endpoint}`, { ...init, headers, credentials: "include" });
   const raw = await response.text();
 
   if (!response.ok) {

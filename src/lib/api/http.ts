@@ -66,8 +66,12 @@ async function attempt(url: string, init: RequestInit, canRetry: boolean): Promi
   }
 }
 
+/** Chatbot có trạng thái (memory, Ticket chờ xác nhận): không gộp, không cache, không tự thử lại, không xoá cache cấu hình. */
+const isChatUrl = (url: string) => /\/chat(\/saas)?(\?|$)/.test(url);
+
 export function httpFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const method = (init.method || "GET").toUpperCase();
+  if (isChatUrl(url)) return attempt(url, init, false);
   if (method !== "GET") {
     // Thao tác ghi (kể cả đang chạy hoặc lỗi giữa chừng) → bỏ cache để lần đọc sau luôn lấy dữ liệu mới
     writeEpoch++;
